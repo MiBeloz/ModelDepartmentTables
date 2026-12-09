@@ -16,6 +16,21 @@ private slots:
     void init();
     void cleanup();
 
+    // ---------- Constructors / Assignment ----------
+    void defaultConstructor();
+    void copyConstructor();
+    void moveConstructor();
+    void copyAssignment();
+    void moveAssignment();
+
+    // ---------- Comparison operators ----------
+    void equalityOperator();
+    void inequalityOperator();
+
+    // ---------- swap ----------
+    void swap_swapsAllFields();
+    void swap_selfSwap();
+
     // ---------- insert ----------
     void insertByStringValid();
     void insertByStringInvalidFormat();
@@ -90,6 +105,125 @@ void TestDatesList::init() {
 void TestDatesList::cleanup() {
     m_list.clear();
     m_list.commit();
+}
+
+// ---------- Constructors / Assignment ----------
+
+void TestDatesList::defaultConstructor() {
+    DatesList list;
+    QCOMPARE(list.size(), 0);
+    QCOMPARE(list.sizeCommitted(), 0);
+    QVERIFY(list.getAllExelDates().isEmpty());
+}
+
+void TestDatesList::copyConstructor() {
+    auto a = makeCommitted({ 10, 20, 30 });
+
+    DatesList b(a);
+    QCOMPARE(b.size(), a.size());
+    QCOMPARE(b, a);
+
+    b.remove(20);
+    b.commit();
+    QVERIFY(b != a);
+    QVERIFY(a.getId(20).has_value());
+}
+
+void TestDatesList::moveConstructor() {
+    auto a = makeCommitted({ 1, 2 });
+
+    DatesList b(std::move(a));
+    QCOMPARE(b.size(), 2);
+    QVERIFY(b.getId(1).has_value());
+    QVERIFY(b.getId(2).has_value());
+}
+
+void TestDatesList::copyAssignment() {
+    auto a = makeCommitted({ 5, 6 });
+
+    DatesList b;
+    b.insert(100);
+    b.commit();
+
+    b = a;
+    QCOMPARE(b, a);
+    QCOMPARE(b.size(), 2);
+    QVERIFY(!b.getId(100).has_value());
+}
+
+void TestDatesList::moveAssignment() {
+    auto a = makeCommitted({ 7, 8 });
+
+    DatesList b;
+    b.insert(999);
+    b.commit();
+
+    b = std::move(a);
+    QCOMPARE(b.size(), 2);
+    QVERIFY(b.getId(7).has_value());
+    QVERIFY(b.getId(8).has_value());
+}
+
+// ---------- Comparison operators ----------
+
+void TestDatesList::equalityOperator() {
+    DatesList a, b;
+    QVERIFY(a == b);
+
+    a.insert(1);
+    QVERIFY(a != b);
+
+    a.commit();
+    QVERIFY(a != b);
+
+    b.insert(1);
+    b.commit();
+    QVERIFY(a == b);
+
+    a.insert(2);
+    a.commit();
+    b.insert(2);
+    b.commit();
+    QVERIFY(a == b);
+}
+
+void TestDatesList::inequalityOperator() {
+    DatesList a, b;
+    a.insert(42);
+    a.commit();
+    QVERIFY(a != b);
+
+    b.insert(43);
+    b.commit();
+    QVERIFY(a != b);
+
+    b.remove(43);
+    b.commit();
+    b.insert(42);
+    b.commit();
+    QVERIFY(a == b);
+}
+
+// ---------- swap ----------
+
+void TestDatesList::swap_swapsAllFields() {
+    auto a = makeCommitted({ 10, 20, 30 });
+    DatesList b;
+
+    a.swap(b);
+
+    QCOMPARE(a.getAllValues(), QVariantList());
+    QCOMPARE(b.getValue(1), 10);
+    QCOMPARE(b.getValue(2), 20);
+    QCOMPARE(b.getValue(3), 30);
+}
+
+void TestDatesList::swap_selfSwap() {
+    auto list = makeCommitted({ 10, 20, 30 });
+    list.swap(list);
+    QCOMPARE(list.getValue(1), 10);
+    QCOMPARE(list.getValue(2), 20);
+    QCOMPARE(list.getValue(3), 30);
 }
 
 // ---------- insert ----------
